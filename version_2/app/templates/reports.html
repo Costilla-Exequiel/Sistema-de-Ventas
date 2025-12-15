@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes - Sistema de Ventas</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/dashboard" class="navbar-brand">Sistema de Ventas</a>
+        <div class="nav-links">
+            <a href="/dashboard">Venta</a>
+            <a href="/products-page">Productos</a>
+            <a href="/reports-page">Reportes</a>
+            <a href="#" id="logoutBtn">Salir</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2 class="mb-4">Reportes y Estadísticas</h2>
+
+        <div class="pos-grid mb-4">
+            <div class="card text-center">
+                <h3>Ventas Hoy</h3>
+                <div class="total-display" id="dailySales">$0.00</div>
+            </div>
+            <div class="card text-center">
+                <h3>Ventas Mes</h3>
+                <div class="total-display" id="monthlySales">$0.00</div>
+            </div>
+        </div>
+
+        <div class="pos-grid">
+            <div class="card">
+                <h3>Productos Más Vendidos</h3>
+                <table class="table" id="topProductsTable">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Vendidos</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Top products here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h3>Alertas</h3>
+                <div id="alertsList">
+                    <!-- Alerts here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        async function loadReports() {
+            try {
+                const summary = await Api.get('/reports/summary');
+                document.getElementById('dailySales').textContent = `$${summary.daily_sales.toFixed(2)}`;
+                document.getElementById('monthlySales').textContent = `$${summary.monthly_sales.toFixed(2)}`;
+
+                if (summary.low_stock_products > 0) {
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'btn btn-danger btn-block';
+                    alertDiv.style.cursor = 'default';
+                    alertDiv.textContent = `⚠️ ${summary.low_stock_products} productos con bajo stock`;
+                    document.getElementById('alertsList').appendChild(alertDiv);
+                } else {
+                    document.getElementById('alertsList').innerHTML = '<p class="text-muted">No hay alertas activas.</p>';
+                }
+
+                const topProducts = await Api.get('/reports/top-products');
+                const topTable = document.getElementById('topProductsTable').querySelector('tbody');
+                topTable.innerHTML = '';
+                topProducts.forEach(p => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${p.name}</td>
+                        <td>${p.total_sold}</td>
+                    `;
+                    topTable.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        loadReports();
+    </script>
+</body>
+
+</html>
